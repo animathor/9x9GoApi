@@ -1,6 +1,6 @@
 @goApi_HostAddress = http://localhost:5255
 
-GET {{goApi_HostAddress}}/weatherforecast/
+GET {{goApi_HostAddress}}/gameRecord/
 Accept: application/json
 
 ###
