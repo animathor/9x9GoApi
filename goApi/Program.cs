@@ -17,15 +17,87 @@ app.UseHttpsRedirection();
 
 // 建立棋譜
 GameRecord gameRecord = new GameRecord();
-gameRecord.PlayerIdOrder = [1,0];
-gameRecord.StonesCoords.Add([4,3]);
-gameRecord.StonesCoords.Add([3,4]);
-gameRecord.StonesCoords.Add([5,5]);
-string jsonString = JsonSerializer.Serialize(gameRecord);
-Console.WriteLine(jsonString);
+// gameRecord.PlayerIdOrder = [1,0];
+// gameRecord.StonesCoords.Add([4,3]);
+// gameRecord.StonesCoords.Add([3,4]);
+// gameRecord.StonesCoords.Add([5,5]);
 Game game = new Game(gameRecord);
 // 測試有1人已登記
 game.register(playerID: 1, wantedOrder:1, grabNum:15);
+// 測試有2人已登記
+game.register(playerID: 2, wantedOrder:0, grabNum:100);
+Console.WriteLine(gameRecord);
+// 測試算地
+gameRecord.PlayerIdOrder = [2,1];
+gameRecord.IsPlayer1Turn = true;
+gameRecord.StonesCoords.Add([6,6]);
+gameRecord.StonesCoords.Add([2,6]);
+gameRecord.StonesCoords.Add([4,7]);
+gameRecord.StonesCoords.Add([2,2]);
+gameRecord.StonesCoords.Add([6,3]);
+gameRecord.StonesCoords.Add([4,1]);
+gameRecord.StonesCoords.Add([6,1]);
+gameRecord.StonesCoords.Add([4,3]);
+gameRecord.StonesCoords.Add([4,5]);
+gameRecord.StonesCoords.Add([3,5]);
+gameRecord.StonesCoords.Add([2,7]);
+gameRecord.StonesCoords.Add([1,7]);
+gameRecord.StonesCoords.Add([3,6]);
+gameRecord.StonesCoords.Add([1,5]);
+gameRecord.StonesCoords.Add([3,4]);
+gameRecord.StonesCoords.Add([2,5]);
+gameRecord.StonesCoords.Add([4,4]);
+gameRecord.StonesCoords.Add([5,3]);
+gameRecord.StonesCoords.Add([2,4]);
+gameRecord.StonesCoords.Add([1,4]);
+gameRecord.StonesCoords.Add([3,3]);
+gameRecord.StonesCoords.Add([2,3]);
+gameRecord.StonesCoords.Add([4,2]);
+gameRecord.StonesCoords.Add([5,2]);
+gameRecord.StonesCoords.Add([3,2]);
+gameRecord.StonesCoords.Add([3,1]);
+gameRecord.StonesCoords.Add([2,1]);
+gameRecord.StonesCoords.Add([1,1]);
+gameRecord.StonesCoords.Add([5,1]);
+gameRecord.StonesCoords.Add([5,4]);
+gameRecord.StonesCoords.Add([5,5]);
+gameRecord.StonesCoords.Add([6,4]);
+gameRecord.StonesCoords.Add([6,5]);
+gameRecord.StonesCoords.Add([6,2]);
+gameRecord.StonesCoords.Add([4,0]);
+gameRecord.StonesCoords.Add([2,0]);
+gameRecord.StonesCoords.Add([5,0]);
+gameRecord.StonesCoords.Add([7,3]);
+gameRecord.StonesCoords.Add([7,1]);
+gameRecord.StonesCoords.Add([7,2]);
+gameRecord.StonesCoords.Add([7,5]);
+gameRecord.StonesCoords.Add([8,1]);
+gameRecord.StonesCoords.Add([7,0]);
+gameRecord.StonesCoords.Add([7,4]);
+gameRecord.StonesCoords.Add([8,0]);
+gameRecord.IsAnyoneResign = false;
+// 棋手名冊
+Dictionary<int, String> playerList = new Dictionary<int, string>
+{
+    [0] = "A",
+    [1] = "B",
+    [2] = "C",
+    [3] = "D",
+};
+
+// 報到
+app.MapPost("/player", async (HttpRequest request) =>
+{
+    Dictionary<int, String>? mapName_id = await request.ReadFromJsonAsync<Dictionary<int, String>>();
+    bool isPlayerInList = false;
+    if(mapName_id is Dictionary<int, String> && mapName_id.Count() > 0)
+    {
+        KeyValuePair<int, String> pair = Enumerable.First(mapName_id);
+        isPlayerInList = playerList.ContainsKey(pair.Key) && playerList[pair.Key] == pair.Value;
+    }
+    return Results.Json<bool>(data:isPlayerInList);    
+    
+}).WithName("PostPlayer");
 
 
 // 登記先後意願
@@ -37,22 +109,26 @@ app.MapPut("/gameRecord/order", async (HttpRequest request) =>
         {
             game.register(data["playerID"],data["wantedOrder"],data["grabNum"]);
         } catch (Exception e){
+            Console.WriteLine(e.Message);
             return Results.InternalServerError();
         }
 
         String msg = (game.isReady) ? "準備好了" : "等待人數湊齊";
+        Console.WriteLine(msg);
         return Results.Json<bool>(data:game.isReady, contentType:"application/json charset=utf-8");
     }
     else return Results.BadRequest("No order data");
 }).WithName("PutOrder");
 
+
+
 // 取得棋譜
-//app.MapGet("/gameRecord", async (bool isPlayer1) => gameRecord.GetUpdate(isPlayer1))
 app.MapGet("/gameRecord", async (HttpRequest request) => {
     if (game.isReady)
     {
-        bool isPlayer1 = await request.ReadFromJsonAsync<bool>();
-        return gameRecord.GetUpdate(isPlayer1);    
+        int playerStageNum = await request.ReadFromJsonAsync<int>();
+        return gameRecord.GetUpdate(game.isReady, playerStageNum);    
+
     } else
     {
         return Results.Ok("等待人數湊齊");
@@ -100,33 +176,76 @@ public class GameRecord
     public int[] PlayerIdOrder { get; set; }  = [0,1];// 棋手先後
     public bool IsPlayer1Turn { get; set; } = true;// 現在是換第一位下嗎?
     public List<int[]> StonesCoords { get; set; } = new List<int[]>(45);// 棋子座標紀錄
-    // public List<int> removedStoneIndexes = new List<int>(45);//對應座標紀錄index的提子
+    public List<int> removedStoneIndexes = new List<int>(45);//對應座標紀錄index的提子
     public bool IsAnyoneResign { get; set; } = false;// 有人投子了嗎?
 
+    public override String ToString()
+    {
+        char[] charsToTrim = [','];
+        Func<int[], String> combine =
+         (array) => Enumerable.Aggregate<int,String,String>(array,"", (totol, next)=>totol + $"{next},",(s)=>s).TrimEnd(charsToTrim);
+        Func<List<int[]>, String> combineList =
+         (list) => Enumerable.Aggregate<int[],String,String>(list,"", (totol, next)=>totol + $"({combine(next)}),",(s)=>s).TrimEnd(charsToTrim);
+        return $"{base.ToString()}\n" +
+        $"PlayerIdOrder = {combine(PlayerIdOrder)}\n" +
+        $"IsPlayer1Turn = {IsPlayer1Turn}\n" +
+        $"StonesCoords = {combineList(StonesCoords)}\n" +
+        $"IsAnyoneResign = {IsAnyoneResign}\n\n";
+    }
+
+    public String getStonesCoordsString()
+    {
+        Func<int[], String> combine =
+         (array) => Enumerable.Aggregate<int,String,String>(array,"", (totol, next)=>totol + $"{next},",(s)=>s.TrimEnd());
+        Func<List<int[]>, String> combineList =
+         (list) => Enumerable.Aggregate<int[],String,String>(list,"", (totol, next)=>totol + $"({combine(next)}),",(s)=>s.TrimEnd());
+         return $"StonesCoords = {combineList(StonesCoords)}\n";
+    }
     
     public bool IsMyTurn(bool isPlayer1)
     {
         return isPlayer1 == IsPlayer1Turn;
     }
 
-    public IResult GetUpdate(bool isPlayer1)
+    public IResult GetUpdate(bool isGameReady, int playerStageNum)
     {
-        if(IsMyTurn(isPlayer1)){
+        // 不管是不是當回合都要給譜
+        // 有狀態改變才須給
+        CanIUpdateTheStage playerStage = (CanIUpdateTheStage) playerStageNum;
+        bool isStillPlayer1Turn = playerStage == CanIUpdateTheStage.Player1Turn;
+        bool isRefreshPage = playerStage == CanIUpdateTheStage.RefreshPage;
+
+        bool isStart = isGameReady && StonesCoords.Count == 0;
+        bool isSwitchTurn = isStillPlayer1Turn == !IsPlayer1Turn;
+        bool isStateChange = isStart || isSwitchTurn || isRefreshPage || IsAnyoneResign;
+        if (isStateChange)
+        {
+            Console.WriteLine("GetUpdate");
+            Console.WriteLine("isStart = {0} || isSwitchTurn = {1} || isRefreshPage = {2}\n", isStart , isSwitchTurn , isRefreshPage);
             JsonSerializerOptions includefields = new JsonSerializerOptions();
             includefields.IncludeFields = true;
             return Results.Json(data:this, options:includefields, contentType:"application/json charset=utf-8");
         } else
         {
-           return Results.Ok();
+            return Results.Ok("棋局無新進展，請稍後");
         }
-            
     }
 
     private void removeStone()
     {
         // 檢查可提之子並記錄進 removedStoneIndexes
+        
     }
 
+    private void doubleCheckIfItOnlyOneRequest()
+    {
+        // 假設輪流下，無Pass，無讓，則棋手先後下棋紀錄對應偶奇步數
+        if(int.IsEvenInteger(StonesCoords.Count()) != IsPlayer1Turn)
+        {
+            throw new Exception("下過了，換人下");
+        }
+    }
+    
     public IResult SetStone(int x, int y, int stoneStatusIndex, int stoneNextStatusIndex)
     {
         StoneStatusType stoneNextStatus = (StoneStatusType) stoneNextStatusIndex;
@@ -140,17 +259,28 @@ public class GameRecord
             return Results.Ok("棋局結束");    
         }
         bool isBlack = stoneNextStatus == StoneStatusType.Black;
+        String nowIsNotYourTurn = "目前是另一位棋手的回合，請稍後";
         if(IsMyTurn(isBlack))
         {
-            
+            Console.WriteLine(this);
+            Console.WriteLine($"{StonesCoords.Count}. {(StoneStatusType) stoneNextStatusIndex}:({x},{y})\n");
             int[] stoneCoordNew = [x, y];
             removeStone();// 未完成
+            try
+            {
+                doubleCheckIfItOnlyOneRequest();
+            } catch
+            {
+                
+                return Results.Ok(nowIsNotYourTurn);        
+            }
+            
             StonesCoords.Add(stoneCoordNew);
             IsPlayer1Turn = !IsPlayer1Turn;
             return Results.Ok();
         } else
         {
-            return Results.Ok("目前是另一位棋手的回合，請稍後，");    
+            return Results.Ok(nowIsNotYourTurn);    
         }
         
     }    
@@ -171,9 +301,23 @@ public class Game{
         record = gameRecord;
     }
 
+  public override String ToString()
+    {
+        Func<int[], String> combine =
+         (array) => Enumerable.Aggregate<int,String,String>(array,"", (totol, next)=>totol + $",{next}",(s)=>s).TrimEnd();
+        Func<List<int[]>, String> combineList =
+         (list) => Enumerable.Aggregate<int[],String,String>(list,"", (totol, next)=>totol + $",{combine(next)}",(s)=>s).TrimEnd();
+        return $"{base.ToString()}\n" +
+        $"\nplayerJoinOrder = {combine(playerJoinOrder)}" +
+        $"wantRecord = {combine(wantRecord)}\n" +
+        $"grabNums = {grabNums}\n" +
+        $"isReady = {isReady}\n";
+    }
+
     private bool isValidWantOrderNum(int wantedOrder) => 0 <= wantedOrder && wantedOrder <= 2;
     
     public void register(int playerID, int wantedOrder, int grabNum){
+        Console.WriteLine($"register:playerID = {playerID}, wantedOrder = {wantedOrder}");
         int emptyIndex = Array.IndexOf<int>(playerJoinOrder, -1);
         bool areThere2Players = false;
         if(emptyIndex != -1)
@@ -265,7 +409,6 @@ public class StoneButtonStatus{
     
     public StoneStatusType stoneStatus = StoneStatusType.Empty;
     public StoneStatusType stoneNextStatus = StoneStatusType.Empty;
-    // public string[] StoneStatusStrings = new string[3]{"", "黑", "白"};
     public StoneButtonStatus(int x0, int y0, StoneStatusType stoneStatus0, StoneStatusType stoneNextStatus0)
     {
         x = x0;
@@ -274,6 +417,26 @@ public class StoneButtonStatus{
         stoneNextStatus = stoneNextStatus0;
     }
 
-    // public String getNextStatusString() => StoneStatusStrings[(int) stoneNextStatus];
-    // public String getStatusString() => StoneStatusStrings[(int) stoneStatus];
+    public override String ToString()
+    {
+
+        return $"{base.ToString()}\n" +
+        $"x,y = {x},{y}\n" +
+        $"stoneStatus = {stoneStatus}\n" +
+        $"stoneNextStatus = {stoneNextStatus}\n";
+    }
+}
+
+
+class Player
+{
+    public int id {get;set;}= 0;
+    public String name {get;set;}= "";
+}
+
+
+enum CanIUpdateTheStage {
+    Player1Turn,
+    Player2Turn,
+    RefreshPage
 }
