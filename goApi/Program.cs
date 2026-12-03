@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Linq;
+using Coord = (int x, int y);
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -27,54 +29,67 @@ game.register(playerID: 1, wantedOrder:1, grabNum:15);
 // 測試有2人已登記
 game.register(playerID: 2, wantedOrder:0, grabNum:100);
 Console.WriteLine(gameRecord);
-// 測試算地
+// 測試規則
 gameRecord.PlayerIdOrder = [2,1];
 gameRecord.IsPlayer1Turn = true;
+// 測試提子
 gameRecord.StonesCoords.Add([6,6]);
-gameRecord.StonesCoords.Add([2,6]);
+gameRecord.StonesCoords.Add([5,6]);
+gameRecord.StonesCoords.Add([5,7]);
 gameRecord.StonesCoords.Add([4,7]);
-gameRecord.StonesCoords.Add([2,2]);
-gameRecord.StonesCoords.Add([6,3]);
-gameRecord.StonesCoords.Add([4,1]);
-gameRecord.StonesCoords.Add([6,1]);
-gameRecord.StonesCoords.Add([4,3]);
-gameRecord.StonesCoords.Add([4,5]);
-gameRecord.StonesCoords.Add([3,5]);
-gameRecord.StonesCoords.Add([2,7]);
-gameRecord.StonesCoords.Add([1,7]);
-gameRecord.StonesCoords.Add([3,6]);
-gameRecord.StonesCoords.Add([1,5]);
-gameRecord.StonesCoords.Add([3,4]);
-gameRecord.StonesCoords.Add([2,5]);
-gameRecord.StonesCoords.Add([4,4]);
-gameRecord.StonesCoords.Add([5,3]);
-gameRecord.StonesCoords.Add([2,4]);
-gameRecord.StonesCoords.Add([1,4]);
-gameRecord.StonesCoords.Add([3,3]);
-gameRecord.StonesCoords.Add([2,3]);
-gameRecord.StonesCoords.Add([4,2]);
-gameRecord.StonesCoords.Add([5,2]);
-gameRecord.StonesCoords.Add([3,2]);
-gameRecord.StonesCoords.Add([3,1]);
-gameRecord.StonesCoords.Add([2,1]);
-gameRecord.StonesCoords.Add([1,1]);
-gameRecord.StonesCoords.Add([5,1]);
-gameRecord.StonesCoords.Add([5,4]);
-gameRecord.StonesCoords.Add([5,5]);
-gameRecord.StonesCoords.Add([6,4]);
-gameRecord.StonesCoords.Add([6,5]);
-gameRecord.StonesCoords.Add([6,2]);
-gameRecord.StonesCoords.Add([4,0]);
-gameRecord.StonesCoords.Add([2,0]);
-gameRecord.StonesCoords.Add([5,0]);
-gameRecord.StonesCoords.Add([7,3]);
-gameRecord.StonesCoords.Add([7,1]);
-gameRecord.StonesCoords.Add([7,2]);
-gameRecord.StonesCoords.Add([7,5]);
-gameRecord.StonesCoords.Add([8,1]);
-gameRecord.StonesCoords.Add([7,0]);
-gameRecord.StonesCoords.Add([7,4]);
-gameRecord.StonesCoords.Add([8,0]);
+gameRecord.StonesCoords.Add([4,6]);
+gameRecord.StonesCoords.Add([6,7]);
+// + 測試提子-邊
+gameRecord.StonesCoords.Add([6,8]);
+gameRecord.removedStoneIndexes.Add(2);
+gameRecord.StonesCoords.Add([5,8]);
+
+// 測試算地
+// gameRecord.StonesCoords.Add([6,6]);
+// gameRecord.StonesCoords.Add([2,6]);
+// gameRecord.StonesCoords.Add([4,7]);
+// gameRecord.StonesCoords.Add([2,2]);
+// gameRecord.StonesCoords.Add([6,3]);
+// gameRecord.StonesCoords.Add([4,1]);
+// gameRecord.StonesCoords.Add([6,1]);
+// gameRecord.StonesCoords.Add([4,3]);
+// gameRecord.StonesCoords.Add([4,5]);
+// gameRecord.StonesCoords.Add([3,5]);
+// gameRecord.StonesCoords.Add([2,7]);
+// gameRecord.StonesCoords.Add([1,7]);
+// gameRecord.StonesCoords.Add([3,6]);
+// gameRecord.StonesCoords.Add([1,5]);
+// gameRecord.StonesCoords.Add([3,4]);
+// gameRecord.StonesCoords.Add([2,5]);
+// gameRecord.StonesCoords.Add([4,4]);
+// gameRecord.StonesCoords.Add([5,3]);
+// gameRecord.StonesCoords.Add([2,4]);
+// gameRecord.StonesCoords.Add([1,4]);
+// gameRecord.StonesCoords.Add([3,3]);
+// gameRecord.StonesCoords.Add([2,3]);
+// gameRecord.StonesCoords.Add([4,2]);
+// gameRecord.StonesCoords.Add([5,2]);
+// gameRecord.StonesCoords.Add([3,2]);
+// gameRecord.StonesCoords.Add([3,1]);
+// gameRecord.StonesCoords.Add([2,1]);
+// gameRecord.StonesCoords.Add([1,1]);
+// gameRecord.StonesCoords.Add([5,1]);
+// gameRecord.StonesCoords.Add([5,4]);
+// gameRecord.StonesCoords.Add([5,5]);
+// gameRecord.StonesCoords.Add([6,4]);
+// gameRecord.StonesCoords.Add([6,5]);
+// gameRecord.StonesCoords.Add([6,2]);
+// gameRecord.StonesCoords.Add([4,0]);
+// gameRecord.StonesCoords.Add([2,0]);
+// gameRecord.StonesCoords.Add([5,0]);
+// gameRecord.StonesCoords.Add([7,3]);
+// gameRecord.StonesCoords.Add([7,1]);
+// gameRecord.StonesCoords.Add([7,2]);
+// gameRecord.StonesCoords.Add([7,5]);
+// gameRecord.StonesCoords.Add([8,1]);
+// gameRecord.StonesCoords.Add([7,0]);
+// gameRecord.StonesCoords.Add([7,4]);
+// gameRecord.StonesCoords.Add([8,0]);
 gameRecord.IsAnyoneResign = false;
 // 棋手名冊
 Dictionary<int, String> playerList = new Dictionary<int, string>
@@ -184,15 +199,17 @@ public class GameRecord
         char[] charsToTrim = [','];
         Func<int[], String> combine =
          (array) => Enumerable.Aggregate<int,String,String>(array,"", (totol, next)=>totol + $"{next},",(s)=>s).TrimEnd(charsToTrim);
-        Func<List<int[]>, String> combineList =
+        Func<List<int>, String> combineList =
+         (list) => Enumerable.Aggregate<int,String,String>(list,"", (totol, next)=>totol + $"{next},",(s)=>s).TrimEnd(charsToTrim);
+        Func<List<int[]>, String> combineListArray =
          (list) => Enumerable.Aggregate<int[],String,String>(list,"", (totol, next)=>totol + $"({combine(next)}),",(s)=>s).TrimEnd(charsToTrim);
         return $"{base.ToString()}\n" +
         $"PlayerIdOrder = {combine(PlayerIdOrder)}\n" +
         $"IsPlayer1Turn = {IsPlayer1Turn}\n" +
-        $"StonesCoords = {combineList(StonesCoords)}\n" +
+        $"StonesCoords = {combineListArray(StonesCoords)}\n" +
+        $"removedStoneIndexes = {combineList(removedStoneIndexes)}\n" +
         $"IsAnyoneResign = {IsAnyoneResign}\n\n";
     }
-
     public String getStonesCoordsString()
     {
         Func<int[], String> combine =
@@ -201,12 +218,10 @@ public class GameRecord
          (list) => Enumerable.Aggregate<int[],String,String>(list,"", (totol, next)=>totol + $"({combine(next)}),",(s)=>s.TrimEnd());
          return $"StonesCoords = {combineList(StonesCoords)}\n";
     }
-    
     public bool IsMyTurn(bool isPlayer1)
     {
         return isPlayer1 == IsPlayer1Turn;
     }
-
     public IResult GetUpdate(bool isGameReady, int playerStageNum)
     {
         // 不管是不是當回合都要給譜
@@ -230,11 +245,163 @@ public class GameRecord
             return Results.Ok("棋局無新進展，請稍後");
         }
     }
-
-    private void removeStone()
+    private Coord getCoordFromArray(int[] array)
+    {
+        if(array.Count() < 2) throw new Exception("Empty array");
+        Coord coord = (array[0], array[1]);// ValueTuple
+        return coord;
+    }
+    private Dictionary<Coord,int> getMapLiberty()
+    {
+        Dictionary<Coord,int> mapCoordToLiberty = new(){};
+       for (int i = 0; i < StonesCoords.Count(); i++)
+        {
+            if(removedStoneIndexes.Contains(i)) continue;// 提過子的紀錄跳過
+            int[] stoneCoord = StonesCoords[i];
+            Coord c = getCoordFromArray(stoneCoord);
+            if (mapCoordToLiberty.ContainsKey(c))
+            {
+                if(mapCoordToLiberty[c] < 0) mapCoordToLiberty[c] += getNormalLibertyOf(c);
+                // mapCoordToLiberty[c] -= 1;
+            } else
+            {
+                mapCoordToLiberty[c] = getNormalLibertyOf(c);    
+            }
+           updateNeighborsLiberty(c, mapCoordToLiberty);
+        }
+        return mapCoordToLiberty;
+    }
+    private int getNormalLibertyOf(Coord c)
+    {
+        bool isBoundaryX = (c.x % 8 == 0);
+        bool isBoundaryY = (c.y % 8 == 0);
+        if (isBoundaryX && isBoundaryY)
+        {
+            return 2;    
+        } else if (isBoundaryX || isBoundaryY)
+        {
+            return 3;    
+        } else
+        {
+            return 4;    
+        }
+    }
+    private void updateNeighborsLiberty(Coord c, Dictionary<Coord,int> mapCoordToLiberty)
+    {
+        int vx = 0;
+        int vy = -1;
+        for(int i = 0; i < 4; i++)
+            {
+                int dx = (i == 3 || i == 0) ? 1 : -1;
+                int dy = (i == 0 || i == 1) ? 1 : -1;
+                vx += dx;
+                vy += dy;
+                Coord neighborC = (c.x + vx, c.y +vy);
+                if (mapCoordToLiberty.ContainsKey(neighborC))
+                {
+                    mapCoordToLiberty[neighborC] -= 1;
+                } else
+                {
+                    // 相鄰無子，無須紀錄氣，但新子下下去，可直接算氣，所以還是計算緊氣量
+                    mapCoordToLiberty[neighborC] = -1;
+                }
+            }
+    }
+    private Dictionary<Coord,bool> getMapIsBlackStone()
+    {
+        Dictionary<Coord, bool> mapCoordToIsBlackStone = new(){};
+        for (int i = 0; i < StonesCoords.Count(); i++)
+        {
+            if(removedStoneIndexes.Contains(i)) continue;// 提過子的紀錄跳過
+            int[] stoneCoord = StonesCoords[i];
+            Coord c = getCoordFromArray(stoneCoord);
+            mapCoordToIsBlackStone[c] = int.IsEvenInteger(i);
+        }
+        return mapCoordToIsBlackStone;
+    }
+    
+    // 檢驗單一子氣盡的情形
+    private bool isSurrounded(Coord c, bool isBlack, Dictionary<Coord,bool> mapCoordToIsBlackStone, Coord newC)
+    {
+        Func<int, bool> isOutOfRange = (int v) => v < 0 || v > 8;
+        int vx = 0;
+        int vy = -1;
+        for(int i = 0; i < 4; i++)
+        {
+            int dx = (i == 3 || i == 0) ? 1 : -1;
+            int dy = (i == 0 || i == 1) ? 1 : -1;
+            vx += dx;
+            vy += dy;
+            int neighborX = c.x + vx;
+            int neighborY = c.y + vy;
+            if(neighborX == newC.x && neighborY == newC.y) continue;// 新下的子還未在紀錄裡，而且已經檢驗過不用驗
+            if(isOutOfRange(neighborX) || isOutOfRange(neighborY)) continue;
+            Coord neighborC = (neighborX, neighborY);
+            bool isThereAStone = mapCoordToIsBlackStone.ContainsKey(neighborC);
+            if (isThereAStone)
+            {
+                bool isNeighborBlack = mapCoordToIsBlackStone[neighborC];
+                bool isSameColor = isBlack == isNeighborBlack;
+                if(isSameColor) return false;
+            } else
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+    private List<Coord> getSurroundedNeighbors(Coord newC, bool isBlack, Dictionary<Coord,int> mapCoordToLiberty, Dictionary<Coord,bool> mapCoordToIsBlackStone)
+    {
+        Func<int, bool> isOutOfRange = (int v) => v < 0 ||  v > 8;
+        List<Coord> surroundedNeighbors = new(){};
+        int vx = 0;
+        int vy = -1;
+        for(int i = 0; i < 4; i++)
+        {
+            int dx = (i == 3 || i == 0) ? 1 : -1;
+            int dy = (i == 0 || i == 1) ? 1 : -1;
+            vx += dx;
+            vy += dy;
+            int neighborX = newC.x + vx;
+            int neighborY = newC.y + vy;
+            if(isOutOfRange(neighborX) || isOutOfRange(neighborY)) continue;
+            Coord neighborC = (neighborX, neighborY);
+            bool isThereAStone = mapCoordToIsBlackStone.ContainsKey(neighborC);
+            if (isThereAStone)
+            {
+                int libertyBefore = mapCoordToLiberty[neighborC];
+                int libertyAfter = libertyBefore - 1;
+                if(libertyAfter == 0)
+                {
+                    bool isNeighborBlack = mapCoordToIsBlackStone[neighborC];
+                    bool isDifferentColor = isBlack != isNeighborBlack;
+                    if (isDifferentColor)
+                    {
+                        // Check Simple case
+                       if(isSurrounded(neighborC, isNeighborBlack, mapCoordToIsBlackStone, newC))
+                        {
+                            surroundedNeighbors.Add(neighborC);
+                        }
+                    }
+                }    
+            }
+            
+        }
+        return surroundedNeighbors;
+    }
+    private void removeStone(int[] stoneCoordNew, bool isBlack)
     {
         // 檢查可提之子並記錄進 removedStoneIndexes
-        
+        Dictionary<Coord,int> mapCoordToLiberty = getMapLiberty();
+        Dictionary<Coord,bool> mapCoordToIsBlackStone = getMapIsBlackStone();
+        Coord newC = getCoordFromArray(stoneCoordNew);
+        List<Coord> coordsToRemove = getSurroundedNeighbors(newC, isBlack, mapCoordToLiberty, mapCoordToIsBlackStone);
+        foreach(Coord c in coordsToRemove)
+        {
+            // 找最後下在該位置的棋子index
+            int index = StonesCoords.FindLastIndex((s)=>s[0] == c.x && s[1] == c.y);
+            removedStoneIndexes.Add(index);
+        }
     }
 
     private void doubleCheckIfItOnlyOneRequest()
@@ -253,6 +420,7 @@ public class GameRecord
         {
             return Results.Ok("目前未有手動提子的功能");    
         }
+
         if (IsAnyoneResign)// 有人在他的回合投子
         {
             // 算地
@@ -265,7 +433,7 @@ public class GameRecord
             Console.WriteLine(this);
             Console.WriteLine($"{StonesCoords.Count}. {(StoneStatusType) stoneNextStatusIndex}:({x},{y})\n");
             int[] stoneCoordNew = [x, y];
-            removeStone();// 未完成
+            removeStone(stoneCoordNew, isBlack);// 未完成
             try
             {
                 doubleCheckIfItOnlyOneRequest();
@@ -283,7 +451,7 @@ public class GameRecord
             return Results.Ok(nowIsNotYourTurn);    
         }
         
-    }    
+    }
 }
 
 public class Game{
