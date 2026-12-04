@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Linq;
 using Coord = (int x, int y);
+using Range = (int min, int max);
+using System.Numerics;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -33,64 +35,66 @@ Console.WriteLine(gameRecord);
 gameRecord.PlayerIdOrder = [2,1];
 gameRecord.IsPlayer1Turn = true;
 // 測試提子
-gameRecord.StonesCoords.Add([6,6]);
-gameRecord.StonesCoords.Add([5,6]);
-gameRecord.StonesCoords.Add([5,7]);
-gameRecord.StonesCoords.Add([4,7]);
-gameRecord.StonesCoords.Add([4,6]);
-gameRecord.StonesCoords.Add([6,7]);
-// + 測試提子-邊
-gameRecord.StonesCoords.Add([6,8]);
-gameRecord.removedStoneIndexes.Add(2);
-gameRecord.StonesCoords.Add([5,8]);
+// gameRecord.StonesCoords.Add([6,6]);
+// gameRecord.StonesCoords.Add([5,6]);
+// gameRecord.StonesCoords.Add([5,7]);
+// gameRecord.StonesCoords.Add([4,7]);
+// gameRecord.StonesCoords.Add([4,6]);
+// gameRecord.StonesCoords.Add([6,7]);
+// // + 測試提子-邊
+// gameRecord.StonesCoords.Add([6,8]);
+// gameRecord.removedStoneIndexes.Add(2);
+// gameRecord.StonesCoords.Add([5,8]);
 
 // 測試算地
-// gameRecord.StonesCoords.Add([6,6]);
-// gameRecord.StonesCoords.Add([2,6]);
-// gameRecord.StonesCoords.Add([4,7]);
-// gameRecord.StonesCoords.Add([2,2]);
-// gameRecord.StonesCoords.Add([6,3]);
-// gameRecord.StonesCoords.Add([4,1]);
-// gameRecord.StonesCoords.Add([6,1]);
-// gameRecord.StonesCoords.Add([4,3]);
-// gameRecord.StonesCoords.Add([4,5]);
-// gameRecord.StonesCoords.Add([3,5]);
-// gameRecord.StonesCoords.Add([2,7]);
-// gameRecord.StonesCoords.Add([1,7]);
-// gameRecord.StonesCoords.Add([3,6]);
-// gameRecord.StonesCoords.Add([1,5]);
-// gameRecord.StonesCoords.Add([3,4]);
-// gameRecord.StonesCoords.Add([2,5]);
-// gameRecord.StonesCoords.Add([4,4]);
-// gameRecord.StonesCoords.Add([5,3]);
-// gameRecord.StonesCoords.Add([2,4]);
-// gameRecord.StonesCoords.Add([1,4]);
-// gameRecord.StonesCoords.Add([3,3]);
-// gameRecord.StonesCoords.Add([2,3]);
-// gameRecord.StonesCoords.Add([4,2]);
-// gameRecord.StonesCoords.Add([5,2]);
-// gameRecord.StonesCoords.Add([3,2]);
-// gameRecord.StonesCoords.Add([3,1]);
-// gameRecord.StonesCoords.Add([2,1]);
-// gameRecord.StonesCoords.Add([1,1]);
-// gameRecord.StonesCoords.Add([5,1]);
-// gameRecord.StonesCoords.Add([5,4]);
-// gameRecord.StonesCoords.Add([5,5]);
-// gameRecord.StonesCoords.Add([6,4]);
-// gameRecord.StonesCoords.Add([6,5]);
-// gameRecord.StonesCoords.Add([6,2]);
-// gameRecord.StonesCoords.Add([4,0]);
-// gameRecord.StonesCoords.Add([2,0]);
-// gameRecord.StonesCoords.Add([5,0]);
-// gameRecord.StonesCoords.Add([7,3]);
-// gameRecord.StonesCoords.Add([7,1]);
-// gameRecord.StonesCoords.Add([7,2]);
-// gameRecord.StonesCoords.Add([7,5]);
-// gameRecord.StonesCoords.Add([8,1]);
-// gameRecord.StonesCoords.Add([7,0]);
-// gameRecord.StonesCoords.Add([7,4]);
-// gameRecord.StonesCoords.Add([8,0]);
-gameRecord.IsAnyoneResign = false;
+gameRecord.StonesCoords.Add([6,6]);
+gameRecord.StonesCoords.Add([2,6]);
+gameRecord.StonesCoords.Add([4,7]);
+gameRecord.StonesCoords.Add([2,2]);
+gameRecord.StonesCoords.Add([6,3]);
+gameRecord.StonesCoords.Add([4,1]);
+gameRecord.StonesCoords.Add([6,1]);
+gameRecord.StonesCoords.Add([4,3]);
+gameRecord.StonesCoords.Add([4,5]);
+gameRecord.StonesCoords.Add([3,5]);
+gameRecord.StonesCoords.Add([2,7]);
+gameRecord.StonesCoords.Add([1,7]);
+gameRecord.StonesCoords.Add([3,6]);
+gameRecord.StonesCoords.Add([1,5]);
+gameRecord.StonesCoords.Add([3,4]);
+gameRecord.StonesCoords.Add([2,5]);
+gameRecord.StonesCoords.Add([4,4]);
+gameRecord.StonesCoords.Add([5,3]);
+gameRecord.StonesCoords.Add([2,4]);
+gameRecord.StonesCoords.Add([1,4]);
+gameRecord.StonesCoords.Add([3,3]);
+gameRecord.StonesCoords.Add([2,3]);
+gameRecord.StonesCoords.Add([4,2]);
+gameRecord.StonesCoords.Add([5,2]);
+gameRecord.StonesCoords.Add([3,2]);
+gameRecord.StonesCoords.Add([3,1]);
+gameRecord.StonesCoords.Add([2,1]);
+gameRecord.StonesCoords.Add([1,1]);
+gameRecord.StonesCoords.Add([5,1]);
+gameRecord.StonesCoords.Add([5,4]);
+gameRecord.StonesCoords.Add([5,5]);
+gameRecord.StonesCoords.Add([6,4]);
+gameRecord.StonesCoords.Add([6,5]);
+gameRecord.StonesCoords.Add([6,2]);
+gameRecord.StonesCoords.Add([4,0]);
+gameRecord.StonesCoords.Add([2,0]);
+gameRecord.StonesCoords.Add([5,0]);
+gameRecord.StonesCoords.Add([7,3]);
+gameRecord.StonesCoords.Add([7,1]);
+gameRecord.StonesCoords.Add([7,2]);
+gameRecord.StonesCoords.Add([7,5]);
+gameRecord.StonesCoords.Add([8,1]);
+gameRecord.StonesCoords.Add([7,0]);
+gameRecord.StonesCoords.Add([7,4]);
+gameRecord.StonesCoords.Add([8,0]);
+// 測試取得結果
+// gameRecord.IsAnyoneResign = true;
+// gameRecord.scoring();
 // 棋手名冊
 Dictionary<int, String> playerList = new Dictionary<int, string>
 {
@@ -173,7 +177,9 @@ app.MapPost("/gameRecord/resign", async (HttpRequest request) =>
         bool isPlayer1 = await request.ReadFromJsonAsync<bool>();
         if (game.setOver(isPlayer1))
         {
-            return Results.Ok("棋局結束");    
+            GameResult gameResult = gameRecord.scoring();
+            Dictionary<String, String> mapResultString = gameResult.getResultStringMap();
+            return Results.Json<Dictionary<String, String>>(data:mapResultString, contentType:"application/json charset=utf-8");
         }else{
             return Results.Ok("還未輪到你");    
         }
@@ -183,6 +189,20 @@ app.MapPost("/gameRecord/resign", async (HttpRequest request) =>
         return Results.Ok("等待人數湊齊");
     }
 }).WithName("PostResign");
+
+// 看結果
+app.MapGet("/gameRecord/result", async (HttpRequest request) =>
+{
+    if (gameRecord.IsAnyoneResign)
+    {
+        GameResult gameResult = gameRecord.scoring();
+        Dictionary<String, String> mapResultString = gameResult.getResultStringMap();
+        return Results.Json<Dictionary<String, String>>(data:mapResultString, contentType:"application/json charset=utf-8");
+    }else
+    {
+        return Results.Ok("棋局尚未結束");
+    }
+}).WithName("GetResult");
 
 app.Run();
 
@@ -319,7 +339,6 @@ public class GameRecord
         }
         return mapCoordToIsBlackStone;
     }
-    
     // 檢驗單一子氣盡的情形
     private bool isSurrounded(Coord c, bool isBlack, Dictionary<Coord,bool> mapCoordToIsBlackStone, Coord newC)
     {
@@ -403,7 +422,6 @@ public class GameRecord
             removedStoneIndexes.Add(index);
         }
     }
-
     private void doubleCheckIfItOnlyOneRequest()
     {
         // 假設輪流下，無Pass，無讓，則棋手先後下棋紀錄對應偶奇步數
@@ -412,7 +430,6 @@ public class GameRecord
             throw new Exception("下過了，換人下");
         }
     }
-    
     public IResult SetStone(int x, int y, int stoneStatusIndex, int stoneNextStatusIndex)
     {
         StoneStatusType stoneNextStatus = (StoneStatusType) stoneNextStatusIndex;
@@ -451,6 +468,286 @@ public class GameRecord
             return Results.Ok(nowIsNotYourTurn);    
         }
         
+    }
+    private int xAscYAsc(Coord c1, Coord c2) => partialAsc(true, c1, c2);
+    private int yAscXAsc(Coord c1, Coord c2) => partialAsc(false, c1, c2);
+    private int partialAsc(bool isXFirst, Coord c1, Coord c2)
+    {
+        int compareX = partial(c1, isXFirst).CompareTo(partial(c2, isXFirst));
+        bool isY = !isXFirst;
+        if(compareX != 0) return compareX;
+        else return partial(c1, isY).CompareTo(partial(c2, isY));
+    }
+
+    private Func<Coord, bool, int> partial = (Coord c, bool isX) => isX ? c.x : c.y;
+
+    private Dictionary<int, List<Range>> getPartialRangeList(bool isBlack, bool isX, Dictionary<Coord,bool> mapIsBlackStone, Coord[] coordArray)
+    {
+        
+        List<int> indexsList = new(){};
+        for(int i = 0; i < coordArray.Count()-1; i++)
+        {
+            Coord c1 = coordArray[i];
+            Coord c2 = coordArray[i+1];
+            if(i == 0)
+            {
+                indexsList.Add(i);
+            }
+            if(partial(c1, isX) != partial(c2, isX))
+            {
+                indexsList.Add(i+1);
+            }
+        }
+
+        Func<bool, Coord, bool> isColor = (bool isblack, Coord c) => mapIsBlackStone.ContainsKey(c) && mapIsBlackStone[c] == isblack;
+        int total = 0;
+        bool isY = !isX;
+        Dictionary<int, List<Range>> yRangeLists = new Dictionary<int, List<Range>>(){};
+        for(int i = 1; i < indexsList.Count(); i++)
+        {
+            List<Range> yRangeList = new List<Range>(){};
+            int startIndex = indexsList[i-1];
+            int endIndex = indexsList[i];
+            int count = endIndex - startIndex + 1;
+            Coord startC = coordArray[startIndex];
+            int partialValue = partial(startC, isX);
+            for(int j = 0; j < count; j++)
+            {
+                if(j == 0)
+                {
+                    Coord c2 = coordArray[startIndex+ j];
+                    bool isC2sColor = isColor(isBlack,c2);
+                    if(isC2sColor)
+                    {
+                        Range r = (0, partial(c2, isY));
+                        total += r.max - r.min + 1;
+                        yRangeList.Add(r);
+                    }
+                } else if(j< count - 1)
+                {
+                    Coord c1 = coordArray[startIndex+ j-1];
+                    Coord c2 = coordArray[startIndex+ j];
+                    bool isC1sColor = isColor(isBlack,c1);
+                    bool isC2sColor = isColor(isBlack,c2);
+                    if(isC1sColor && isC2sColor)
+                    {
+                        Range r = (partial(c1, isY) , partial(c2, isY));
+                        total += r.max - r.min + 1;
+                        yRangeList.Add(r);
+                    }
+                } else
+                {
+                    Coord c1 = coordArray[startIndex+ j-1];
+                    bool isC1sColor = isColor(isBlack,c1);
+                    if(isC1sColor)
+                    {
+                        Range r = (partial(c1, isY), 8);
+                        total += r.max - r.min + 1;
+                        yRangeList.Add(r);
+                    }
+                }
+
+            }
+            yRangeLists[partialValue] = yRangeList;
+        }
+        return yRangeLists;
+    }
+    public bool[,] scoringFor(bool isBlack){
+        Dictionary<Coord,bool> mapIsBlackStone = getMapIsBlackStone();
+        Coord[] coordArray = mapIsBlackStone.Keys.ToArray();
+        // 固定x看同色y範圍
+        coordArray.Sort(xAscYAsc);
+        bool isX = true;
+        Dictionary<int, List<Range>> yRangeLists = getPartialRangeList(isBlack, isX, mapIsBlackStone, coordArray);
+        // 固定y看同色x範圍
+        coordArray.Sort(yAscXAsc);
+        Dictionary<int, List<Range>> xRangeLists = getPartialRangeList(isBlack, !isX, mapIsBlackStone, coordArray);
+        // 比較
+        Func<List<Range>, String> getRangeListString = (List<Range> yRangeList) => yRangeList.Aggregate<Range,String>("", (total, next)=>total + $"({next.min}, {next.max}),").TrimEnd(',');
+        Func<Dictionary<int, List<Range>>, String> getRangeListsString = (Dictionary<int, List<Range>> yRangeLists) => {
+            String s = "";
+            foreach (KeyValuePair<int, List<Range>> kv in yRangeLists)
+            {
+                s += $"{kv.Key} {getRangeListString(kv.Value)}\n";
+            }
+            return s;
+        };
+        Func<List<Range>, int> getRangeListSum = (List<Range> yRangeList) => yRangeList.Aggregate<Range,int>(0, (total, next)=>total + next.max - next.min + 1);
+        Func<Dictionary<int, List<Range>>, int> getRangeListsSum = (Dictionary<int, List<Range>> yRangeLists) => yRangeLists.Values.Aggregate<List<Range>,int>(0, (total, next)=> total + getRangeListSum(next));
+        String colorName = isBlack ? "黑" : "白";
+        String theOtherColorName = !isBlack ? "黑" : "白";
+        String emptyString = "十";
+        Func<Dictionary<int, List<Range>>, bool , String> getResultOnBoard = (Dictionary<int, List<Range>> rangeLists, bool isXF) =>
+        {
+            String resultString = isXF ? "X\n" : "Y\n";
+            resultString += "０１２３４５６７８\n";
+            for(int i = 0; i < 9; i++)
+            {
+                String s ="";
+                if(rangeLists.ContainsKey(i))
+                {
+                    int count = rangeLists[i].Count();
+                    if(count == 0) s = "十十十十十十十十十";
+                    for(int k = 0; k < count; k++)
+                    {
+                        Range r = rangeLists[i][k];
+                        int indexStart = r.min;
+                        if(k == 0)
+                        {
+                            for(int j = 0; j < r.min; j++) s += emptyString;
+                        } else
+                        {
+                            Range rPrevous = rangeLists[i][k-1];
+                            for(int j = rPrevous.max+1; j < r.min; j++) s += emptyString;
+
+                            if(rPrevous.max == r.min) indexStart += 1;
+                        } 
+                        for(int j = indexStart; j <= r.max; j++) s += colorName;
+                        if(k == count - 1)
+                        {
+                            for(int j = r.max+1; j < 9; j++) s += emptyString;
+                        }
+
+                    }
+                } else
+                {
+                    s = "十十十十十十十十十";
+                }
+                resultString += s + "\n";
+            }
+            return resultString;
+        };
+        Console.WriteLine("固定x看{0}y範圍", colorName);
+        Console.WriteLine($"{getRangeListsString(yRangeLists)}");
+        int totalByXY = getRangeListsSum(yRangeLists);
+        Console.WriteLine("total = {0}", totalByXY);
+        Console.WriteLine(getResultOnBoard(yRangeLists, isX));
+        Console.WriteLine("固定y看{0}x範圍", colorName);
+        int totalByYX = getRangeListsSum(xRangeLists);
+        Console.WriteLine($"{getRangeListsString(xRangeLists)}");
+        Console.WriteLine("total = {0}", totalByYX);
+        Console.WriteLine(getResultOnBoard(xRangeLists, !isX));
+        // 合併
+        bool[,] hasStoneArray = new bool[9,9];
+        foreach(KeyValuePair<int,List<Range>> kv in yRangeLists)
+        {
+            int x = kv.Key;
+            List<Range> yRangeList = kv.Value;
+            foreach(Range r in yRangeList){
+                for(int y = r.min; y <= r.max; y++)
+                {
+                    hasStoneArray[x,y]=true;
+                }
+            }
+        }
+        foreach(KeyValuePair<int,List<Range>> kv in xRangeLists)
+        {
+            int y = kv.Key;
+            List<Range> xRangeList = kv.Value;
+            foreach(Range r in xRangeList){
+                for(int x = r.min; x <= r.max; x++)
+                {
+                    hasStoneArray[x,y]=true;
+                }
+            }
+        }
+        return hasStoneArray;
+    }
+
+    bool setBelongingByXDirection(int xV, int i, int j, bool[,] isBlackArray, bool[,] isWhiteArray)
+    {
+        Func<int, bool> isInRange = (int v) =>  0 <= v && v <= 8;
+        int iPlusXV = i + xV;
+        if (isInRange(iPlusXV))
+        {
+            if(isBlackArray[iPlusXV, j])
+            {
+                isBlackArray[i, j] = true;
+                return true;
+            } 
+            if(isWhiteArray[iPlusXV, j])
+            {
+                isWhiteArray[i, j] = true;
+                return true;
+            } 
+        }
+        return false;
+    }
+    void setBelonging(int i, int j, bool[,] isBlackArray, bool[,] isWhiteArray)
+    {
+         for(int dx = 0; dx < 9; dx++)
+        {
+            if(setBelongingByXDirection(dx, i, j, isBlackArray, isWhiteArray)) break;// positive direction
+            if(setBelongingByXDirection(-dx, i, j, isBlackArray, isWhiteArray)) break;// negative direction
+        }
+    }
+    public GameResult scoring()
+    {
+        bool isBlack = true;
+        bool[,] isBlackArray = scoringFor(isBlack);
+        bool[,] isWhiteArray = scoringFor(!isBlack);
+        List<Coord> criticalPoints = new(){};
+        int totalScoreBlack = 0;
+        int totalScoreWhite = 0;
+        for(int i = 0; i< 9; i++)
+        {
+            for(int j = 0; j< 9; j++)
+            {
+                if(isBlackArray[i,j] != isWhiteArray[i, j])
+                {
+                    if(isBlackArray[i,j]==true) totalScoreBlack++;
+                    if(isWhiteArray[i,j]==true) totalScoreWhite++;
+                    continue;// 有屬
+                }
+                else
+                {
+                    bool isCritical = isBlackArray[i,j] == true;// 爭議的點
+                    if (isCritical)
+                    {
+                        // 雙活?
+                        // 先記錄起來一人分配一點
+                        Coord c = (i,j);
+                        criticalPoints.Add(c);
+                    }
+                    else
+                    {
+                        // 無屬的點歸屬
+                        setBelonging(i,j,isBlackArray,isWhiteArray);
+                        if(isBlackArray[i,j]==true) totalScoreBlack++;
+                        else totalScoreWhite++;
+                    }
+                }
+            }
+        }
+        int totalStones = StonesCoords.Count();
+        int criticalPointsCount = criticalPoints.Count();
+        int blackAdd = 0;
+        int whiteAdd = 0;
+        if(criticalPointsCount > 0)
+        {
+            if (int.IsEvenInteger(criticalPointsCount))
+            {
+                blackAdd = criticalPointsCount/2;
+                whiteAdd = blackAdd;
+            }
+            else
+            {
+                if (int.IsEvenInteger(totalStones))
+                {
+                    blackAdd = (criticalPointsCount + 1)/2;
+                    whiteAdd = blackAdd - 1;
+                } else
+                {
+                    whiteAdd = (criticalPointsCount + 1)/2;
+                    blackAdd = whiteAdd - 1;
+                }
+            }
+        }
+        Console.WriteLine("無爭議點數:黑{0}、白{1}", totalScoreBlack, totalScoreWhite);
+        Console.WriteLine("爭議點數:{0}", criticalPointsCount);
+        Console.WriteLine("爭議點位置:{0}", Enumerable.Aggregate<Coord,String,String>(criticalPoints,"", (totol, next)=>totol + $"{(next.x,next.y)},",(s)=>s).TrimEnd(','));
+        Console.WriteLine("平分爭議點數:黑{0}、白{1}", totalScoreBlack + blackAdd, totalScoreWhite + whiteAdd);
+        return new GameResult(isBlackArray, isWhiteArray,  criticalPoints,  totalScoreBlack,  totalScoreWhite,  blackAdd,  whiteAdd);
     }
 }
 
@@ -563,7 +860,42 @@ public class Game{
     }
 }
 
-
+public class GameResult
+{
+    public  bool[,] isBlackArray;
+    public  bool[,] isWhiteArray;
+    public  List<Coord> criticalPoints;
+    public  int totalScoreBlack = 0;
+    public  int totalScoreWhite = 0;
+    int blackAdd = 0;
+    int whiteAdd = 0;
+    public GameResult(bool[,] isBlackArray0, bool[,] isWhiteArray0, List<Coord> criticalPoints0, int totalScoreBlack0, int totalScoreWhite0, int blackAdd0, int whiteAdd0)
+    {
+        isBlackArray = isBlackArray0;
+        isWhiteArray = isWhiteArray0;
+        criticalPoints = criticalPoints0;
+        totalScoreBlack = totalScoreBlack0;
+        totalScoreWhite = totalScoreWhite0;
+        blackAdd = blackAdd0;
+        whiteAdd = whiteAdd0;
+    }
+    public Dictionary<String, String> getResultStringMap()
+    {
+        int criticalPointsCount = criticalPoints.Count();
+        String scoreWithOutArgument = String.Format("無爭議點數:黑{0}、白{1}", totalScoreBlack, totalScoreWhite);
+        String crititcalPointsCount = String.Format("爭議點數:{0}", criticalPointsCount);
+        String crititcalPoints = String.Format("爭議點位置:{0}", Enumerable.Aggregate<Coord,String,String>(criticalPoints,"", (totol, next)=>totol + $"{(next.x,next.y)},",(s)=>s).TrimEnd(','));
+        String addCrititcalPoints = String.Format("平分爭議點數:黑{0}、白{1}", totalScoreBlack + blackAdd, totalScoreWhite + whiteAdd);
+        Dictionary<String, String> mapString = new Dictionary<String, String>
+        {
+            ["scoreWithOutArgument"] = scoreWithOutArgument,
+            ["crititcalPointsCount"] = crititcalPointsCount,
+            ["crititcalPoints"] = crititcalPoints,
+            ["addCrititcalPoints"] = addCrititcalPoints,
+        };
+        return mapString;
+    }
+}
 public enum StoneStatusType
 {
     Empty,
